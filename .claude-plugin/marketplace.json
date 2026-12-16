@@ -1,0 +1,16 @@
+{
+  "name": "esyurin-plugins",
+  "owner": {
+    "name": "Esyurin"
+  },
+  "metadata": {
+    "description": "Esyurin의 Unity 프로젝트용 Claude Code 플러그인"
+  },
+  "plugins": [
+    {
+      "name": "feature-workflow",
+      "source": "./plugins/feature-workflow",
+      "description": "Unity/C# 기능을 명세(write-spec) → 계획(spec-to-plan) → 설계(feature-design) 순서로 문서화하는 스킬 모음"
+    }
+  ]
+}
