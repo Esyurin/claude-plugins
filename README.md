@@ -27,9 +27,21 @@ Unity/C# 프로젝트의 기능 하나를 명세 → 계획 → 설계 순서로
 | `Docs/Tasks/` | 수직 슬라이스 작업 목록 (spec-to-plan) |
 | `Docs/Designs/` | 기능 설계 문서 (feature-design) |
 
+### unity-code-style
+
+Unity C# 스크립트의 동작, 초기화 순서, 직렬화와 Inspector 구성을 보존하면서 코드 구조를 정리하는 스킬 모음입니다.
+
+| 스킬 | 하는 일 | 호출 |
+|---|---|---|
+| `unity-script-organizer` | 클래스 멤버 선언 순서(필드 → 프로퍼티 → 이벤트 → 생성자 → Unity 메시지 → 메서드 → 중첩 타입)와 멤버 사이 공백을 정리합니다. 초기화 순서, 직렬화 필드 순서, 전처리 경계처럼 위치를 바꾸면 위험한 멤버는 그대로 둡니다. | `/unity-code-style:unity-script-organizer [파일/디렉터리 또는 --changed / --all] [--check]` |
+
+- 범위를 주지 않으면 Git 작업 트리에서 바뀐 C# 파일(`--changed`)만 처리합니다.
+- `--check`를 붙이면 파일을 고치지 않고 정리할 곳과 안전 예외만 보고합니다.
+- 슬래시 명령으로 부를 때만 실행됩니다.
+
 ## 프로젝트에 설치
 
-프로젝트의 `.claude/settings.json`에 다음을 넣고 커밋합니다. 저장소를 받은 사람이 프로젝트 폴더를 신뢰하면 Claude Code가 마켓플레이스 추가와 플러그인 설치를 안내합니다.
+프로젝트의 `.claude/settings.json`에 다음을 넣고 커밋합니다. 저장소를 받은 사람이 프로젝트 폴더를 신뢰하면 Claude Code가 마켓플레이스 추가와 플러그인 설치를 안내합니다. `enabledPlugins`에는 그 프로젝트에서 쓸 플러그인만 넣습니다.
 
 ```json
 {
@@ -42,7 +54,8 @@ Unity/C# 프로젝트의 기능 하나를 명세 → 계획 → 설계 순서로
     }
   },
   "enabledPlugins": {
-    "feature-workflow@esyurin-plugins": true
+    "feature-workflow@esyurin-plugins": true,
+    "unity-code-style@esyurin-plugins": true
   }
 }
 ```
@@ -52,6 +65,7 @@ Unity/C# 프로젝트의 기능 하나를 명세 → 계획 → 설계 순서로
 ```bash
 claude plugin marketplace add Esyurin/claude-plugins
 claude plugin install feature-workflow@esyurin-plugins
+claude plugin install unity-code-style@esyurin-plugins
 ```
 
 ## 업데이트

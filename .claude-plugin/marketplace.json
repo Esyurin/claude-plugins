@@ -11,6 +11,11 @@
       "name": "feature-workflow",
       "source": "./plugins/feature-workflow",
       "description": "Unity/C# 기능을 명세(write-spec) → 계획(spec-to-plan) → 설계(feature-design) 순서로 문서화하는 스킬 모음"
+    },
+    {
+      "name": "unity-code-style",
+      "source": "./plugins/unity-code-style",
+      "description": "Unity C# 스크립트의 동작과 직렬화를 보존하면서 코드 구조를 정리하는 스킬 모음"
     }
   ]
 }
