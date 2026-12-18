@@ -1,6 +1,6 @@
 {
   "name": "feature-workflow",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Unity/C# 기능을 명세(write-spec) → 계획(spec-to-plan) → 설계(feature-design) 순서로 문서화하는 스킬 모음",
   "author": {
     "name": "Esyurin"
