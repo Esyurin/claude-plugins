@@ -50,11 +50,32 @@ C# 스크립트의 클래스 멤버 선언 순서를 통일하고 가독성을 �
 | 8 | 이벤트 |
 | 9 | 생성자(정적 생성자, 인스턴스 생성자 순서) |
 | 10 | Unity 생명주기 및 메시지 메서드 |
-| 11 | `public` 메서드 |
-| 12 | `protected` 메서드 |
-| 13 | `internal` 메서드 |
-| 14 | `private` 메서드 |
-| 15 | 중첩 타입(class, struct, enum, interface, record, delegate) |
+| 11 | 일반 메서드(의미 단위 묶음, 4.1절) |
+| 12 | 중첩 타입(class, struct, enum, interface, record, delegate) |
+
+### 4.1 일반 메서드의 의미 단위 정렬
+
+Unity 메시지가 아닌 메서드는 접근 제한자(`public`/`protected`/`internal`/`private`)로 나누지 않고, 같은 기능이나 책임을 가진 메서드끼리 묶어 정렬한다.
+
+묶음은 두 단계로 만든다. 먼저 기능 묶음을 정하고, 그 안에서 호출 흐름 순서로 배치한다.
+
+- **기능 묶음**: 같은 기능을 다루는 메서드를 하나의 기능 묶음으로 본다. 다음 중 하나가 분명할 때만 같은 기능으로 판정한다.
+  - 같은 타입의 메서드를 직접 호출한다(호출 관계).
+  - 같은 상태 필드나 외부 상태를 **바꾼다**(예: `LockCursor`와 `UnlockCursor`가 모두 `_isCursorLocked`와 `Cursor.lockState`에 대입). 그 필드를 읽기만 하는 메서드는 이 조건으로 묶지 않는다(예: `_isCursorLocked`를 분기 조건으로 읽기만 하는 입력 처리 메서드).
+  - 이름이 같은 대상을 가리키고(예: `LockCursor`, `UnlockCursor`, `RelockCursorOnClick`의 `Cursor`) 다루는 상태나 API도 겹친다. 이름만 비슷한 경우는 같은 기능으로 보지 않는다.
+  - 어느 조건도 분명하지 않은 메서드는 혼자 하나의 묶음(단독 묶음)이 된다.
+- **Unity 메시지 흐름 묶음**: 단독 묶음의 진입점 둘 이상이 같은 Unity 메시지에서 호출되면, 이들을 하나의 흐름 묶음으로 보고 그 메시지 본문의 호출 순서대로 둔다. 사이에 다른 기능 묶음의 메서드 호출이 끼어 있어도 단독 묶음끼리만 이어 붙인다. 이미 기능 묶음에 속한 메서드는 흐름 묶음으로 옮기지 않는다. 여러 Unity 메시지에서 호출되는 진입점은 생명주기 순서(5절)상 가장 먼저 오는 메시지를 기준으로 한다.
+- **짝 메서드**: 같은 대상에 반대 동작을 하는 짝(`Lock`/`Unlock`, `Show`/`Hide`, `Open`/`Close`, `Enable`/`Disable`, `Add`/`Remove`, `Register`/`Unregister`, `Subscribe`/`Unsubscribe`, `Begin`/`End`, `Push`/`Pop` 등)이 같은 기능 묶음에 있으면 하나의 단위로 붙여 둔다. 짝 안의 순서는 원래 순서를 따르고, 짝 단위는 두 메서드 중 먼저 나타난 쪽을 진입점 위치로 삼는다. 이 규칙은 아래 "진입점이 헬퍼이기도 한 경우"보다 우선한다. 대상 이름이 다르면(예: `LockCursor`/`UnlockInput`) 짝으로 보지 않는다.
+- **진입점**: 외부에서 호출되는 메서드(`public`, `protected`, `internal`, 인터페이스 구현, 이벤트·입력 콜백 등) 또는 Unity 메시지에서 직접 호출되는 메서드다.
+- **진입점이 헬퍼이기도 한 경우**: 같은 기능 묶음 안의 다른 메서드가 호출하는 진입점은 헬퍼로 취급해, 그 메서드를 처음 호출하는 메서드 아래에 둔다(예: `Start`에서도 불리는 `Spawn`을 같은 묶음의 `Respawn` 아래에 둔다). 단, 짝 메서드에 속한 진입점은 짝 단위를 유지한다(예: `LockCursor`는 `RelockCursorOnClick` 아래로 가지 않고 `UnlockCursor`와 붙어 있다). 상호 호출이면 원래 상대 순서를 유지한다.
+- **묶음 안의 순서**: 남은 진입점을 원래 순서대로 두고, 각 진입점 바로 아래에 그 메서드가 호출하는 헬퍼를 처음 호출되는 순서대로 둔다. 헬퍼가 다시 호출하는 헬퍼도 같은 방식으로 이어 붙인다(깊이 우선). 위에서 아래로 읽으면 호출 흐름이 이어져야 한다.
+- **묶음 사이의 순서**: 각 기능 묶음은 그 묶음의 멤버 중 원래 파일에서 가장 먼저 나타난 메서드의 위치를 기준으로 원래 순서를 유지한다(안정 정렬).
+- **`--check`에서의 보고**: 상태 필드나 이름으로 판정한 기능 묶음, 흐름 묶음, 짝 메서드는 근거(변경하는 필드, 공통 대상 이름, 호출한 Unity 메시지)를 함께 보고한다.
+- **공용 헬퍼**: 여러 묶음에서 호출되는 헬퍼는 처음 호출하는 묶음에 둔다. 묶음 대부분이 공유하는 유틸리티성 헬퍼는 일반 메서드 맨 끝에 원래 순서대로 모은다.
+- **호출 관계 판별**: 메서드 본문에서 같은 타입의 메서드를 직접 호출하는지로 판단한다. 델리게이트 등록(`+=`), 메서드 그룹 전달, `nameof`, reflection, `SendMessage`/`Invoke` 문자열 호출은 호출 관계로 보지 않는다. 재귀나 상호 호출은 원래 상대 순서를 유지한다.
+- **애매한 경우**: 어느 묶음에 속하는지 판단하기 어렵거나 호출되지 않는 메서드는 원래 위치(바로 앞에 있던 메서드 뒤)를 유지한다. 의미 단위를 추측해서 크게 옮기지 않는다.
+- **오버로드**: 인접한 오버로드는 하나의 단위로 함께 옮긴다.
+- 메서드 이름, 접근 제한자, 본문은 바꾸지 않는다. 묶음을 표시하는 주석이나 `#region`을 새로 추가하지 않는다.
 
 ### 세부 규칙
 
@@ -62,8 +83,8 @@ C# 스크립트의 클래스 멤버 선언 순서를 통일하고 가독성을 �
 - `[SerializeField]`, `[SerializeReference]`, Unity가 직렬화하는 public 인스턴스 필드, 기존 Odin의 표시/직렬화 그룹을 고려한다. `public`이라고 무조건 직렬화되는 것은 아니다. `[NonSerialized]`, `[HideInInspector]` 등 기존 특성을 그대로 유지한다. 모호하면 원래 위치를 유지한다.
 - 자동 프로퍼티는 프로퍼티 그룹에 속하지만 초기화 안전 규칙을 우선한다. `[field: SerializeField]`가 적용된 프로퍼티와 직렬화 필드 사이의 Inspector 순서 역시 보존한다.
 - Unity 메시지는 접근 제한자보다 메시지 분류가 우선한다. 실제 Unity 메시지인지 타입과 시그니처를 확인한다. 이름만 비슷한 일반 메서드는 메시지로 취급하지 않는다.
-- `protected internal`, `private protected`는 protected 그룹에 둔다. 명시적 인터페이스 구현, 연산자, finalizer 및 기타 특수 멤버는 프로젝트 규칙을 따르거나 원래 위치를 보존한다.
-- static/instance, 이름, 반환형에 따른 추가 정렬은 하지 않는다. 같은 그룹 내에서는 원래 순서를 유지하는 안정 정렬을 기본으로 한다. 오버로드가 인접해 있으면 함께 유지한다.
+- Unity 메시지 메서드는 일반 메서드의 의미 단위 묶음에 섞지 않고 10번 그룹에 둔다. 연산자, finalizer 및 기타 특수 멤버는 프로젝트 규칙을 따르거나 원래 위치를 보존한다.
+- static/instance, 이름, 반환형, 접근 제한자에 따른 추가 정렬은 하지 않는다. 같은 그룹 내에서는 원래 순서를 유지하는 안정 정렬을 기본으로 한다. 오버로드가 인접해 있으면 함께 유지한다.
 - 타입 선언을 파일 간 이동하지 않는다. 구조체, record, 인터페이스는 레이아웃 및 의미를 보존할 수 있을 때만 정리한다. enum 멤버 순서는 변경하지 않는다.
 
 ## 5. Unity 메시지 정렬 순서
@@ -173,19 +194,40 @@ public sealed class Enemy : MonoBehaviour
         s_enemyCount--;
     }
 
-    public void TakeDamage(int damage)
-    {
-        _currentHealth -= damage;
-        if (_currentHealth <= 0)
-            Died?.Invoke();
-    }
-
+    // 이동 묶음: Update에서 호출되는 진입점
     private void Move()
     {
         transform.Translate(Vector3.forward * (_moveSpeed * Time.deltaTime));
     }
+
+    // 체력 묶음(_currentHealth를 바꿈): 진입점 다음에 그 메서드가 호출하는 헬퍼
+    public void TakeDamage(int damage)
+    {
+        _currentHealth -= damage;
+        if (_currentHealth <= 0)
+            Die();
+    }
+
+    private void Die()
+    {
+        _animator.SetTrigger(s_attackHash);
+        Died?.Invoke();
+    }
+
+    // 체력 묶음의 두 번째 진입점
+    public void Heal(int amount)
+    {
+        _currentHealth = ClampHealth(_currentHealth + amount);
+    }
+
+    private int ClampHealth(int value)
+    {
+        return Mathf.Clamp(value, 0, MaxHealth);
+    }
 }
 ```
+
+`public`인 `TakeDamage`와 `Heal` 사이에 `private`인 `Die`가 오는 것처럼, 메서드는 접근 제한자가 아니라 묶음 단위로 놓인다. `TakeDamage`와 `Heal`은 둘 다 `_currentHealth`를 바꾸므로 한 기능 묶음이고, 묶음 안에서는 진입점의 원래 순서를 따르며 각 진입점 아래에 그 헬퍼가 온다. 예시의 `//` 주석은 설명용이며 실제 정리 때 추가하지 않는다.
 
 이 예시는 선언 순서를 설명하기 위한 것이다. 실제 파일에 예시의 코드를 추가하거나 로직을 이 형태로 변경하지 않는다.
 
