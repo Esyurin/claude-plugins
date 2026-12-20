@@ -1,6 +1,6 @@
 ---
 name: unity-script-organizer
-description: Unity C# 스크립트의 클래스 멤버 선언 순서와 공백을 정리한다. 기존 동작, 초기화 순서, Unity 직렬화 및 Inspector 구성을 보존하며 단일 파일 또는 지정 디렉터리를 검사하거나 정리할 때 사용한다.
+description: Unity C# 스크립트의 클래스 멤버 선언 순서와 공백을 정리한다. 기존 동작, 초기화 순서, Unity 직렬화 값을 보존하며 단일 파일 또는 지정 디렉터리를 검사하거나 정리할 때 사용한다.
 argument-hint: "[파일/디렉터리 또는 --changed / --all] [--check]"
 disable-model-invocation: true
 ---
@@ -79,7 +79,13 @@ Unity 메시지가 아닌 메서드는 접근 제한자(`public`/`protected`/`in
 
 ### 4.2 인스턴스 필드 정렬
 
-- **직렬화/Inspector 노출 필드(4번)**: 직렬화 필드(`[SerializeField]`, 직렬화되는 public 필드 등)를 먼저 두고, 직렬화되지 않지만 Inspector에 표시만 되는 필드(Odin `[ShowInInspector]` 등의 런타임 상태 디버그 표시)를 그 뒤에 빈 줄로 구분해 둔다. 이미 섞여 있으면 Inspector 표시 순서가 바뀌므로 옮기지 않고 보고만 한다.
+- **직렬화/Inspector 노출 필드(4번)**: 직렬화 필드(`[SerializeField]`, 직렬화되는 public 필드 등)를 먼저 두고, 직렬화되지 않지만 Inspector에 표시만 되는 필드(Odin `[ShowInInspector]` 등의 런타임 상태 디버그 표시)를 그 뒤에 빈 줄로 구분해 둔다.
+- **직렬화 필드 안의 순서**: 참조 필드(`UnityEngine.Object` 계열: 씬 오브젝트, 컴포넌트, 프리팹, ScriptableObject 등)를 먼저 두고, 설정값 필드(숫자, `bool`, 문자열, enum, 구조체 등)를 그 뒤에 둔다. 각각의 안에서는 원래 순서를 유지하되, 같은 의미의 필드(같은 메서드에서만 함께 쓰이거나 공통 대상 이름을 가진 필드, 예: `_walkSpeed`/`_runSpeed`/`_waterSpeedMultiplier`)가 떨어져 있으면 앞쪽 필드 옆으로 붙인다. 보고만 하지 않고 실제로 옮긴다.
+  - Unity는 직렬화 값을 필드 이름으로 저장하므로 선언 순서를 바꿔도 씬·프리팹·에셋 값은 유지된다. 바뀌는 것은 Inspector 표시 순서이며, 이는 의도한 변경으로 보고 결과 보고에 전후 순서를 적는다.
+  - `[Header]`, `[Space]`, Odin `BoxGroup`/`FoldoutGroup`/`TabGroup` 등 그룹 attribute가 있으면 그 그룹 경계를 넘겨 옮기지 않는다. `[Header]`/`[Space]`가 붙은 필드를 옮기면 표시 그룹이 바뀌므로 그 필드는 그룹의 첫 자리를 유지한다. Odin `PropertyOrder`가 있는 필드는 옮기지 않는다.
+  - 기존 빈 줄로 나뉜 필드 묶음은 묶음 단위로 보고, 옮긴 필드는 도착한 묶음의 빈 줄 구분을 따른다.
+  - 타입에 `[field: SerializeField]` 프로퍼티가 있거나, 그 타입용 커스텀 에디터·`PropertyDrawer`가 `SerializedProperty` 순회 순서에 의존할 수 있으면 직렬화 필드는 옮기지 않고 보고만 한다.
+- 직렬화되지 않는 표시 필드가 직렬화 필드 사이에 섞여 있으면 직렬화 필드 뒤로 옮긴다.
 - **런타임 상태 필드(5번)**: `readonly` 여부로 나누지 않는다. 원래 순서를 기본으로 유지하고, 같은 기능의 상태 필드(예: `_dashDirection`, `_dashTimeRemaining`, `_isDashStartedWithMove`)가 떨어져 있을 때만 앞쪽 필드 옆으로 붙인다. 같은 기능 판정은 4.1절 기준(같은 메서드들이 함께 바꾸는 상태, 공통 대상 이름)을 따르되, 분명한 경우에만 옮긴다.
 - 초기화 식이 있는 필드 사이의 상대 순서는 7절 안전 규칙대로 보존한다. 이를 지킬 수 없으면 옮기지 않는다.
 - 필드 묶음 사이의 기존 빈 줄 구분을 유지하고, 새로 붙인 묶음이 있으면 묶음 사이에 빈 줄 하나를 둔다.
@@ -135,7 +141,7 @@ Unity 메시지가 아닌 메서드는 접근 제한자(`public`/`protected`/`in
 
 ### Unity 직렬화와 Inspector
 
-- 직렬화 필드와 `[field: SerializeField]` 등의 상대 순서를 보존한다. Inspector의 표시 순서도 기존과 같아야 한다.
+- 직렬화 필드의 순서는 4.2절 규칙으로만 바꾼다. 그 밖의 이유로 직렬화 필드와 `[field: SerializeField]` 등의 상대 순서를 바꾸지 않는다. 4.2절로 바뀐 Inspector 표시 순서는 결과 보고에 적는다.
 - `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[FormerlySerializedAs]`, `[SerializeReference]`, Odin의 `PropertyOrder`, `FoldoutGroup`, `BoxGroup`, `TabGroup`, `ShowIf` 등 기존 attribute와 그룹의 의미를 보존한다.
 - 필드 이름, 타입, 접근 제한자, attribute, 기본값 및 serialized backing field를 변경하지 않는다. 씬, 프리팹, ScriptableObject 에셋, `.meta`, `.asmdef` 및 프로젝트 설정을 수정하지 않는다.
 - Inspector 배치나 serialization callback 순서 등 프로젝트 고유의 의존성이 불확실하면 해당 그룹을 그대로 둔다.
@@ -155,7 +161,7 @@ Unity 메시지가 아닌 메서드는 접근 제한자(`public`/`protected`/`in
 3. 각 타입에 권장 그룹 순서를 적용하되, 안전 제약으로 이동할 수 없는 멤버는 고정한다. 안전 제약을 위반하면서까지 정렬하지 않는다.
 4. `--check`이면 위반 사항과 안전 예외만 보고하고 종료한다.
 5. 안전하게 이동할 수 있는 멤버 전체(선언과 본문, 관련 주석 및 attribute)를 단위로 재배치한다. 변경이 필요한 파일에만 최소 diff를 적용한다.
-6. 변경 전후의 멤버 수, 시그니처, 초기화 식과 순서, 직렬화 멤버의 상대 순서, 메서드 본문, 주석 및 attribute를 비교한다. 지원되는 경우 구문 트리 수준에서 비교한다. 의미 변경이 의심되면 해당 변경만 취소한다.
+6. 변경 전후의 멤버 수, 시그니처, 초기화 식과 순서, 직렬화 멤버의 집합과 attribute(순서는 4.2절에 따른 변경만 허용), 메서드 본문, 주석 및 attribute를 비교한다. 지원되는 경우 구문 트리 수준에서 비교한다. 의미 변경이 의심되면 해당 변경만 취소한다.
 7. 기존 Git diff와 비교하여 사용자의 변경사항이 유지되었는지 확인한다. `git diff --check`를 사용할 수 있으면 실행한다. 기존 경고와 이번 변경에서 생긴 경고를 구분한다.
 8. Unity MCP, 프로젝트의 검증 스크립트, Unity Console 등 실제 사용 가능한 방식으로 컴파일을 확인한다. 적절한 기존 Edit Mode/Play Mode 테스트가 있으면 실행한다. 검사 때문에 실행 중인 Unity 인스턴스를 강제 종료하거나 패키지를 추가하지 않는다.
 9. 동일 규칙으로 다시 검사하여 추가 정리할 부분이 없는지 확인한다(안전 예외 제외). 검사 자체가 불가능하면 보고한다.
@@ -245,6 +251,7 @@ public sealed class Enemy : MonoBehaviour
 - 실행 범위 및 모드
 - 검사 파일 수, 정리 파일 수, 변경 불필요 파일 수, 제외/실패 파일 수
 - 주요 변경 파일 및 위반 유형(파일 경로 포함)
+- Inspector 표시 순서가 바뀐 타입과 직렬화 필드의 전후 순서
 - 안전 예외로 보존한 멤버 및 사유
 - 프로젝트 규칙과의 충돌 여부
 - diff 검사, 재검사, Unity 컴파일 및 테스트 결과(각각 성공/실패/미실행)
