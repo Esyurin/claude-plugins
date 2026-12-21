@@ -1,6 +1,6 @@
 ---
 name: full-workflow
-description: write-spec → grill-me → spec-to-plan → feature-design을 순서대로 실행해 기능 하나의 Spec, ADR·Tasks, 설계 문서를 한 번에 만든다.
+description: write-spec → grill-me → spec-to-plan → feature-design → sync-issues를 순서대로 실행해 기능 하나의 Spec, ADR·Tasks, 설계 문서를 만들고 작업 트래커에 이슈로 반영한다.
 argument-hint: "[기능명 또는 관련 기획 문서 경로]"
 disable-model-invocation: true
 ---
@@ -9,22 +9,23 @@ disable-model-invocation: true
 
 입력: $ARGUMENTS
 
-기능 하나를 아래 네 단계로 순서대로 진행한다. 단계를 건너뛰거나 순서를 바꾸지 않는다.
+기능 하나를 아래 다섯 단계로 순서대로 진행한다. 단계를 건너뛰거나 순서를 바꾸지 않는다.
 
 1. **write-spec** `[입력]` — Spec 작성
 2. **grill-me** `[생성된 Spec 문서]` — Spec 검증 인터뷰
 3. **spec-to-plan** `[생성된 Spec 문서]` — ADR·Tasks 작성
 4. **feature-design** `[FEATURE]` — 설계 문서 작성
+5. **sync-issues** `[생성된 Spec 문서]` — 트래커 이슈 반영
 
 ## 실행 방법
 
-write-spec, spec-to-plan, grill-me는 `disable-model-invocation: true`라 Skill 도구로 부를 수 없다. 다음처럼 실행한다.
+write-spec, spec-to-plan, sync-issues, grill-me는 `disable-model-invocation: true`라 Skill 도구로 부를 수 없다. 다음처럼 실행한다.
 
-- **write-spec, spec-to-plan:** `${CLAUDE_SKILL_DIR}/../write-spec/SKILL.md`, `${CLAUDE_SKILL_DIR}/../spec-to-plan/SKILL.md`를 Read로 읽고, 그 지시를 이 대화에서 그대로 따른다. 문서 안의 `$ARGUMENTS`는 아래 각 단계에서 넘기는 값으로 바꿔 읽는다. 경로가 열리지 않으면 플러그인 폴더(`feature-workflow/skills/`)를 Glob으로 찾는다.
+- **write-spec, spec-to-plan, sync-issues:** `${CLAUDE_SKILL_DIR}/../write-spec/SKILL.md`, `${CLAUDE_SKILL_DIR}/../spec-to-plan/SKILL.md`, `${CLAUDE_SKILL_DIR}/../sync-issues/SKILL.md`를 Read로 읽고, 그 지시를 이 대화에서 그대로 따른다. 문서 안의 `$ARGUMENTS`는 아래 각 단계에서 넘기는 값으로 바꿔 읽는다. 경로가 열리지 않으면 플러그인 폴더(`feature-workflow/skills/`)를 Glob으로 찾는다.
 - **grill-me:** grill-me는 grilling을 부르는 래퍼이므로 Skill 도구로 `grilling`을 직접 호출한다.
 - **feature-design:** Skill 도구로 `feature-workflow:feature-design`을 호출한다.
 
-각 하위 Skill의 승인 절차(요구사항 확정, 문서 저장 승인, 설계 요약 승인 등)는 생략하지 않는다. 이 워크플로를 실행했다는 사실을 하위 단계의 승인으로 간주하지 않는다.
+각 하위 Skill의 승인 절차(요구사항 확정, 문서 저장 승인, 설계 요약 승인, 이슈 반영 승인 등)는 생략하지 않는다. 이 워크플로를 실행했다는 사실을 하위 단계의 승인으로 간주하지 않는다.
 
 ## 단계
 
@@ -48,6 +49,10 @@ Spec이 저장되면 **실제 저장된 경로**를 기록한다. 이후 단계�
 
 `feature-workflow:feature-design`을 호출하며 인자로 기능 이름(`FEATURE`)을 넘긴다. 기능 이름은 Spec의 `{FeatureName}`을 쓰고, 1·3단계에서 기록한 Spec·ADR·Tasks 경로를 함께 넘긴다. Tasks에 수직 슬라이스가 여럿이면 feature-design의 규칙대로 VS마다 문서를 작성한다.
 
+### 5. sync-issues
+
+1단계의 Spec 경로를 `$ARGUMENTS`로 삼아 sync-issues를 실행한다. 같은 기능의 Tasks는 3단계에서 기록한 경로를 쓴다. Spec Out of Scope에 따른 기존 이슈 수정·새 이슈와 Tasks에 따른 하위 이슈를 계획으로 보고하고, 승인받은 항목만 트래커에 반영한다. 트래커에 접근할 수 없으면 이 단계만 건너뛰고 종료 보고에 그 사실을 적는다.
+
 ## 진행 규칙
 
 - 각 단계가 끝나면 산출물 경로를 한 줄로 알리고 다음 단계로 넘어간다.
@@ -59,5 +64,6 @@ Spec이 저장되면 **실제 저장된 경로**를 기록한다. 이후 단계�
 마지막에 다음을 요약한다.
 
 - 생성·수정된 문서 경로: Spec, ADR, Tasks, Design
+- 생성·수정된 이슈 키와 제목, 보고만 한 이슈 항목
 - grill-me에서 바뀐 결정과 Spec 반영 여부
 - 남은 미해결 사항
