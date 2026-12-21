@@ -6,15 +6,32 @@ Esyurin의 Claude Code 플러그인 마켓플레이스입니다. 마켓플레이
 
 ### feature-workflow
 
-Unity/C# 프로젝트의 기능 하나를 명세 → 계획 → 설계 순서로 문서화하는 스킬 모음입니다.
+Unity/C# 프로젝트의 기능 하나를 명세 → 계획 → 설계 순서로 문서화하고, 작업 트래커에 이슈로 옮기는 스킬 모음입니다.
 
 | 스킬 | 하는 일 | 호출 |
 |---|---|---|
 | `write-spec` | 요구사항, 기획 문서, 기존 코드를 분석해 기능 명세를 작성합니다. | `/feature-workflow:write-spec <기능명 또는 기획 문서 경로>` |
 | `spec-to-plan` | 명세와 기존 코드를 분석해 ADR과 수직 슬라이스 기반 Tasks 문서를 만듭니다. | `/feature-workflow:spec-to-plan <Spec 문서 경로>` |
 | `feature-design` | 주요 설계를 사용자와 협의해 승인받은 뒤 설계 문서를 작성하거나 갱신합니다. | 요청에 맞으면 자동 호출, 또는 `/feature-workflow:feature-design` |
+| `sync-issues` | 작성 완료된 Spec과 Tasks를 작업 트래커(Jira, Linear, GitHub, Notion 등)에 반영합니다. Spec의 Out of Scope 항목으로 기존 이슈를 고치거나 새 이슈를 만들고, Tasks의 수직 슬라이스(VS)와 공통 기반 작업(EN)을 기능 이슈의 하위 이슈로 추가합니다. | `/feature-workflow:sync-issues <Spec·Tasks 경로 또는 기능명>` |
+| `full-workflow` | `write-spec` → `grill-me` → `spec-to-plan` → `feature-design` → `sync-issues`를 순서대로 실행합니다. | `/feature-workflow:full-workflow <기능명 또는 기획 문서 경로>` |
 
-`write-spec`과 `spec-to-plan`은 문서를 새로 만드는 작업이라, 슬래시 명령으로 부를 때만 실행됩니다.
+`feature-design` 말고는 문서나 이슈를 새로 만드는 작업이라, 슬래시 명령으로 부를 때만 실행됩니다.
+
+#### sync-issues
+
+- 트래커와 프로젝트 키는 프로젝트의 CLAUDE.md·AGENTS.md나 연결된 커넥터에서 찾습니다. 찾지 못하면 사용자에게 묻습니다.
+- 이슈 제목, 설명 구성, 라벨은 그 프로젝트의 기존 이슈를 읽어 같은 형식으로 맞춥니다. 프로젝트 문서에 이슈 작성 규칙이 있으면 그 규칙이 우선합니다.
+- 만들거나 고칠 이슈 목록을 먼저 보여주고, 승인받은 항목만 트래커에 반영합니다.
+- 이슈를 삭제하거나 상태·담당자를 바꾸지 않습니다. 완료된 이슈와 Tasks에서 사라진 슬라이스는 보고만 합니다.
+- 다시 실행해도 VS·EN ID로 기존 하위 이슈를 찾아 비교하므로, 이슈가 중복으로 만들어지지 않습니다.
+
+#### full-workflow
+
+- 각 스킬의 승인 절차는 그대로 거칩니다. 중간에 멈추면 남은 단계만 개별 스킬로 이어서 실행할 수 있습니다.
+- `grill-me` 인터뷰에서 Spec과 다른 결정이 나오면, 승인받아 Spec에 반영한 뒤 다음 단계로 넘어갑니다.
+- `grill-me` 단계는 개인 스킬 `grilling`(`~/.claude/skills/grilling`)을 호출합니다. 이 스킬이 없는 환경에서는 그 단계가 동작하지 않습니다.
+- 트래커에 접근할 수 없으면 `sync-issues` 단계만 건너뜁니다.
 
 #### 프로젝트 폴더 규칙
 
