@@ -1,6 +1,6 @@
 {
   "name": "unity-code-style",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Unity C# 스크립트의 동작과 직렬화를 보존하면서 코드 구조를 정리하는 스킬 모음",
   "author": {
     "name": "Esyurin"
