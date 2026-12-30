@@ -284,7 +284,7 @@ private void AdvanceStep();
 
 ### 6.7 Unity Attribute 및 Odin Inspector·Serializer 사용 기준
 
-Attribute가 필요한 선언이나 Inspector에 노출할 필드를 설계하기 전에 반드시 [`references/unity-attributes.md`](references/unity-attributes.md)를 읽고 따른다. `[Tooltip]`은 사용하지 않으며, 필요한 Attribute만 선언과 같은 줄에 쓴다.
+Attribute가 필요한 선언이나 Inspector에 노출할 필드를 설계하기 전에 반드시 [`references/unity-attributes.md`](references/unity-attributes.md)를 읽고 따른다. `[Tooltip]`은 사용하지 않으며, 필요한 Attribute만 선언과 같은 줄에 쓴다. 단, `[Header]`는 선언 바로 윗줄에 따로 쓴다.
 
 ## 7. 다이어그램 기준
 

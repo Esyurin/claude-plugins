@@ -12,9 +12,10 @@
 
 **직렬화는 Unity 기본 기능을 우선한다.** Unity가 지원하는 데이터는 `[SerializeField]`, 필요 시 `[SerializeReference]`로 처리한다. Dictionary나 복잡한 구조를 실제로 영속화해야 할 때만 `[OdinSerialize]`, `SerializedMonoBehaviour` 등 Odin Serializer를 검토한다. Inspector 표시만을 위해 직렬화 방식을 바꾸지 않고, 런타임 전용 자료구조에는 직렬화를 강제하지 않는다. 기존 씬·프리팹 데이터 저장 형식이나 주요 의존성이 바뀌면 사용자와 협의한다. Odin Inspector의 표시 기능과 Odin Serializer의 저장 기능은 별개로 판단한다.
 
-**Attribute와 선언은 같은 줄에 배치한다.** 여러 Attribute도 하나의 대괄호 목록에 묶어 선언과 같은 줄에 작성한다. 선언이 길면 장식·중복 Attribute부터 제거하되, 기능상 필요한 Attribute는 짧게 보이기 위해 제거하지 않는다.
+**Attribute와 선언은 같은 줄에 배치한다.** 여러 Attribute도 하나의 대괄호 목록에 묶어 선언과 같은 줄에 작성한다. 단, `[Header]`는 예외로, 다른 Attribute와 묶지 않고 선언 바로 윗줄에 따로 쓴다. 선언이 길면 장식·중복 Attribute부터 제거하되, 기능상 필요한 Attribute는 짧게 보이기 위해 제거하지 않는다.
 
 ```csharp
+[Header("이동")]
 [SerializeField] private float _moveSpeed = 5f;
 [SerializeField, Min(0f)] private float _attackCooldown = 1f;
 [ShowInInspector, ReadOnly] private bool _isRunning;
